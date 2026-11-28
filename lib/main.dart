@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/app_config.dart';
+import 'providers/auth_provider.dart';
 import 'providers/kos_list_provider.dart';
+import 'repositories/auth_repository.dart';
 import 'repositories/kos_repository.dart';
 import 'screens/kos_list_screen.dart';
 
@@ -28,10 +32,14 @@ Future<void> main() async {
     supabaseConfigured: configured,
     initializationError: initError,
   );
+  final authRepository = status.isReady
+      ? SupabaseAuthRepository(client: Supabase.instance.client)
+      : null;
 
   runApp(
     KosFinderApp(
       status: status,
+      authRepository: authRepository,
       kosRepository: status.isReady
           ? SupabaseKosRepository(client: Supabase.instance.client)
           : SupabaseKosRepository(),
@@ -44,10 +52,12 @@ class KosFinderApp extends StatelessWidget {
   const KosFinderApp({
     super.key,
     this.status = const AppStatus(supabaseConfigured: false),
+    this.authRepository,
     this.kosRepository,
   });
 
   final AppStatus status;
+  final AuthRepository? authRepository;
   final KosRepository? kosRepository;
 
   @override
@@ -55,6 +65,17 @@ class KosFinderApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<AppStatus>.value(value: status),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) {
+            final provider = AuthProvider(
+              repository: authRepository ?? SupabaseAuthRepository(),
+            );
+            if (authRepository != null) {
+              unawaited(provider.loadSession());
+            }
+            return provider;
+          },
+        ),
         ChangeNotifierProvider<KosListProvider>(
           create: (_) => KosListProvider(
             repository: kosRepository ?? SupabaseKosRepository(),
