@@ -8,20 +8,33 @@ class KosListProvider extends ChangeNotifier {
   KosListProvider({
     required KosRepository repository,
     KosDetailRepository? detailRepository,
+    KosSearchRepository? searchRepository,
   }) : _repository = repository,
        _detailRepository =
            detailRepository ??
            (repository is KosDetailRepository
                ? repository as KosDetailRepository
+               : null),
+       _searchRepository =
+           searchRepository ??
+           (repository is KosSearchRepository
+               ? repository as KosSearchRepository
                : null);
 
   final KosRepository _repository;
   final KosDetailRepository? _detailRepository;
+  final KosSearchRepository? _searchRepository;
 
   List<KosModel> _items = const [];
   bool _isLoading = false;
   bool _hasLoaded = false;
   String? _errorMessage;
+  String _searchQuery = '';
+  String? _selectedArea;
+  int? _maxMonthlyPrice;
+  String? _selectedType;
+  Set<String> _selectedFacilities = const {};
+  int _loadRequestId = 0;
 
   KosModel? _selectedKos;
   bool _isDetailLoading = false;
@@ -34,6 +47,11 @@ class KosListProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isEmpty =>
       _hasLoaded && !_isLoading && _errorMessage == null && _items.isEmpty;
+  String get searchQuery => _searchQuery;
+  String? get selectedArea => _selectedArea;
+  int? get maxMonthlyPrice => _maxMonthlyPrice;
+  String? get selectedType => _selectedType;
+  Set<String> get selectedFacilities => Set.unmodifiable(_selectedFacilities);
 
   KosModel? get selectedKos => _selectedKos;
   bool get isDetailLoading => _isDetailLoading;
@@ -42,24 +60,68 @@ class KosListProvider extends ChangeNotifier {
 
   /// Memuat daftar kos aktif (`tersedia` dan `penuh`), menyembunyikan `nonaktif`.
   Future<void> loadKos() async {
-    if (_isLoading) {
-      return;
-    }
+    await _fetchKos();
+  }
 
+  /// Menerapkan kriteria pencarian dan memuat kos aktif yang cocok.
+  Future<void> searchKos({
+    String query = '',
+    String? area,
+    int? maxMonthlyPrice,
+    String? type,
+    Iterable<String> facilities = const [],
+  }) async {
+    _searchQuery = query.trim();
+    final trimmedArea = area?.trim();
+    _selectedArea = trimmedArea == null || trimmedArea.isEmpty
+        ? null
+        : trimmedArea;
+    _maxMonthlyPrice = maxMonthlyPrice;
+    final trimmedType = type?.trim();
+    _selectedType = trimmedType == null || trimmedType.isEmpty
+        ? null
+        : trimmedType.toLowerCase();
+    _selectedFacilities = facilities
+        .map((facility) => facility.trim())
+        .where((facility) => facility.isNotEmpty)
+        .toSet();
+    await _fetchKos(clearItems: true);
+  }
+
+  Future<void> _fetchKos({bool clearItems = false}) async {
+    final requestId = ++_loadRequestId;
+    if (clearItems) {
+      _items = const [];
+    }
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final result = await _repository.fetchActiveKos();
-      _items = result.where((kos) => kos.isActiveForSeeker).toList();
+      final criteria = KosSearchCriteria(
+        query: _searchQuery,
+        area: _selectedArea,
+        maxMonthlyPrice: _maxMonthlyPrice,
+        type: _selectedType,
+        facilities: _selectedFacilities,
+      );
+      final result = _searchRepository == null
+          ? await _repository.fetchActiveKos()
+          : await _searchRepository.searchActiveKos(criteria);
+      if (requestId == _loadRequestId) {
+        _items = filterKosByCriteria(result, criteria);
+      }
     } catch (_) {
-      _errorMessage =
-          'Gagal memuat daftar kos. Periksa koneksi internet Anda lalu coba lagi.';
+      if (requestId == _loadRequestId) {
+        _errorMessage =
+            'Gagal memuat daftar kos. Periksa koneksi internet Anda lalu coba lagi.';
+      }
     } finally {
-      _isLoading = false;
-      _hasLoaded = true;
-      notifyListeners();
+      if (requestId == _loadRequestId) {
+        _isLoading = false;
+        _hasLoaded = true;
+        notifyListeners();
+      }
     }
   }
 
