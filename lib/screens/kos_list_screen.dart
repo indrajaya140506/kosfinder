@@ -70,12 +70,15 @@ class _KosListScreenState extends State<KosListScreen> {
             IconButton(
               icon: const Icon(Icons.dashboard_outlined),
               tooltip: 'Dashboard Owner',
-              onPressed: () {
-                Navigator.of(context).push(
+              onPressed: () async {
+                final kosProvider = context.read<KosListProvider>();
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const OwnerDashboardScreen(),
                   ),
                 );
+                if (!mounted) return;
+                await kosProvider.loadKos();
               },
             ),
           if (authProvider != null &&
