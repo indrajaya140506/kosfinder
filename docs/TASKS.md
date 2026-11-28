@@ -52,3 +52,9 @@ Disusun berdasarkan [PRD.md](PRD.md) dan [ARCHITECTURE.md](ARCHITECTURE.md), den
 | ID | Tujuan | Story & AC Terkait | File yang Boleh Diubah | Cara Menguji | Status |
 |---|---|---|---|---|---|
 | **T11** | Dokumentasikan skenario uji seluruh AC pada PRD, termasuk skenario negatif, dan catat hasil pemeriksaan otomatis serta batas verifikasi manual. | `US01`–`US07`, seluruh AC, NFR | `docs/test-plan.md`, `README.md`, `docs/TASKS.md` | Periksa cakupan AC pada `docs/test-plan.md`, jalankan `flutter analyze` dan `flutter test`, serta laporkan hasil build dan pengujian yang belum dilakukan. | `DONE` |
+
+## Slice 7 — Rilis Android 0.1.0
+
+| ID | Tujuan | Story & AC Terkait | File yang Boleh Diubah | Cara Menguji | Status |
+|---|---|---|---|---|---|
+| **T12** | Siapkan rilis Android 0.1.0: selaraskan versi aplikasi, lengkapi dokumentasi pengguna dan batasan, jalankan pemeriksaan/build, lalu tag dan push rilis tanpa memasukkan APK ke repository. | Seluruh versi 1 | `pubspec.yaml`, `lib/screens/about_screen.dart`, `android/app/src/main/AndroidManifest.xml`, `README.md`, `docs/TASKS.md` | `flutter analyze`, `flutter test`, build APK release, verifikasi tag dan push, pastikan file APK diabaikan Git. | `DONE` |

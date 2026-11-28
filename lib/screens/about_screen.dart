@@ -21,7 +21,7 @@ class AboutScreen extends StatelessWidget {
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 8),
-            Text('Versi 1.0.0'),
+            Text('Versi 0.1.0'),
             SizedBox(height: 16),
             Text(
               'Aplikasi Android untuk membantu Seeker mencari dan '
