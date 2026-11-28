@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,6 +18,9 @@ class KosListScreen extends StatefulWidget {
 }
 
 class _KosListScreenState extends State<KosListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+
   @override
   void initState() {
     super.initState();
@@ -29,6 +34,13 @@ class _KosListScreenState extends State<KosListScreen> {
         provider.loadKos();
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -69,6 +81,41 @@ class _KosListScreenState extends State<KosListScreen> {
       );
     }
 
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('kos-search-field'),
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => _scheduleSearch(provider),
+                  onSubmitted: (_) => _searchKos(provider),
+                  decoration: const InputDecoration(
+                    hintText: 'Cari kota, kecamatan, atau alamat',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Filter kos',
+                icon: const Icon(Icons.tune),
+                onPressed: () => _openFilters(provider),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _buildResults(context, provider)),
+      ],
+    );
+  }
+
+  Widget _buildResults(BuildContext context, KosListProvider provider) {
     if (provider.isLoading && provider.items.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -83,6 +130,24 @@ class _KosListScreenState extends State<KosListScreen> {
     }
 
     if (provider.items.isEmpty) {
+      final hasSearchCriteria =
+          provider.searchQuery.isNotEmpty ||
+          provider.selectedArea != null ||
+          provider.maxMonthlyPrice != null ||
+          provider.selectedType != null ||
+          provider.selectedFacilities.isNotEmpty;
+      if (hasSearchCriteria) {
+        return _StateMessageView(
+          icon: Icons.search_off_outlined,
+          message: 'Kos tidak ditemukan',
+          actionLabel: 'Hapus Pencarian/Filter',
+          onAction: () {
+            _searchController.clear();
+            _searchKos(provider, filters: const _KosFilterValues());
+          },
+        );
+      }
+
       return _StateMessageView(
         icon: Icons.home_work_outlined,
         message: 'Belum ada kos aktif yang tersedia saat ini.',
@@ -110,6 +175,241 @@ class _KosListScreenState extends State<KosListScreen> {
             },
           );
         },
+      ),
+    );
+  }
+
+  void _scheduleSearch(KosListProvider provider) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        _searchKos(provider);
+      }
+    });
+  }
+
+  void _searchKos(KosListProvider provider, {_KosFilterValues? filters}) {
+    _searchDebounce?.cancel();
+    unawaited(
+      provider.searchKos(
+        query: _searchController.text,
+        area: filters == null ? provider.selectedArea : filters.area,
+        maxMonthlyPrice: filters == null
+            ? provider.maxMonthlyPrice
+            : filters.maxMonthlyPrice,
+        type: filters == null ? provider.selectedType : filters.type,
+        facilities: filters == null
+            ? provider.selectedFacilities
+            : filters.facilities,
+      ),
+    );
+  }
+
+  Future<void> _openFilters(KosListProvider provider) async {
+    _searchDebounce?.cancel();
+    final filters = await showModalBottomSheet<_KosFilterValues>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => _KosFilterSheet(
+        initialArea: provider.selectedArea,
+        initialMaxMonthlyPrice: provider.maxMonthlyPrice,
+        initialType: provider.selectedType,
+        initialFacilities: provider.selectedFacilities,
+        onApply: (value) => Navigator.of(sheetContext).pop(value),
+      ),
+    );
+
+    if (mounted && filters != null) {
+      _searchKos(provider, filters: filters);
+    }
+  }
+}
+
+class _KosFilterValues {
+  const _KosFilterValues({
+    this.area,
+    this.maxMonthlyPrice,
+    this.type,
+    this.facilities = const [],
+  });
+
+  final String? area;
+  final int? maxMonthlyPrice;
+  final String? type;
+  final List<String> facilities;
+}
+
+class _KosFilterSheet extends StatefulWidget {
+  const _KosFilterSheet({
+    required this.initialArea,
+    required this.initialMaxMonthlyPrice,
+    required this.initialType,
+    required this.initialFacilities,
+    required this.onApply,
+  });
+
+  final String? initialArea;
+  final int? initialMaxMonthlyPrice;
+  final String? initialType;
+  final Set<String> initialFacilities;
+  final ValueChanged<_KosFilterValues> onApply;
+
+  @override
+  State<_KosFilterSheet> createState() => _KosFilterSheetState();
+}
+
+class _KosFilterSheetState extends State<_KosFilterSheet> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  late final TextEditingController _areaController;
+  late final TextEditingController _priceController;
+  late final TextEditingController _facilitiesController;
+  late String _selectedType;
+
+  @override
+  void initState() {
+    super.initState();
+    _areaController = TextEditingController(text: widget.initialArea ?? '');
+    _priceController = TextEditingController(
+      text: widget.initialMaxMonthlyPrice?.toString() ?? '',
+    );
+    _facilitiesController = TextEditingController(
+      text: widget.initialFacilities.join(', '),
+    );
+    _selectedType = widget.initialType ?? 'all';
+  }
+
+  @override
+  void dispose() {
+    _areaController.dispose();
+    _priceController.dispose();
+    _facilitiesController.dispose();
+    super.dispose();
+  }
+
+  void _submit({bool clear = false}) {
+    if (!clear && !_formKey.currentState!.validate()) {
+      return;
+    }
+
+    if (clear) {
+      widget.onApply(const _KosFilterValues());
+      return;
+    }
+
+    final rawPrice = _priceController.text.trim();
+    widget.onApply(
+      _KosFilterValues(
+        area: _areaController.text.trim(),
+        maxMonthlyPrice: rawPrice.isEmpty ? null : int.parse(rawPrice),
+        type: _selectedType == 'all' ? null : _selectedType,
+        facilities: _facilitiesController.text
+            .split(',')
+            .map((facility) => facility.trim())
+            .where((facility) => facility.isNotEmpty)
+            .toList(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Filter Kos',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const ValueKey('filter-area-field'),
+                  controller: _areaController,
+                  decoration: const InputDecoration(
+                    labelText: 'Kota atau kecamatan',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('filter-price-field'),
+                  controller: _priceController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Harga maksimum per bulan',
+                    prefixText: 'Rp ',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final text = value?.trim() ?? '';
+                    if (text.isEmpty) {
+                      return null;
+                    }
+                    final price = int.tryParse(text);
+                    if (price == null || price <= 0) {
+                      return 'Masukkan harga berupa angka lebih dari 0';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: const ValueKey('filter-type-field'),
+                  initialValue: _selectedType,
+                  decoration: const InputDecoration(
+                    labelText: 'Jenis kos',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('Semua jenis')),
+                    DropdownMenuItem(value: 'putra', child: Text('Putra')),
+                    DropdownMenuItem(value: 'putri', child: Text('Putri')),
+                    DropdownMenuItem(value: 'campur', child: Text('Campur')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedType = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('filter-facilities-field'),
+                  controller: _facilitiesController,
+                  decoration: const InputDecoration(
+                    labelText: 'Fasilitas',
+                    hintText: 'WiFi, AC',
+                    helperText: 'Pisahkan beberapa fasilitas dengan koma.',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => _submit(clear: true),
+                      child: const Text('Hapus Filter'),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: _submit,
+                      child: const Text('Terapkan Filter'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
