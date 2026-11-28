@@ -45,6 +45,13 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     );
   }
 
+  Future<void> _changeAvailableRooms(KosModel kos, int difference) async {
+    await context.read<OwnerKosProvider>().updateAvailableRooms(
+      kos.id,
+      kos.availableRooms + difference,
+    );
+  }
+
   Future<void> _confirmArchive(KosModel kos) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -184,6 +191,12 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             onArchive: provider.isLoading
                 ? null
                 : () => _confirmArchive(kos),
+            onDecreaseRooms: provider.isLoading || kos.availableRooms == 0
+                ? null
+                : () => _changeAvailableRooms(kos, -1),
+            onIncreaseRooms: provider.isLoading
+                ? null
+                : () => _changeAvailableRooms(kos, 1),
           );
         },
       ),
@@ -196,11 +209,15 @@ class _OwnerKosCard extends StatelessWidget {
     required this.kos,
     required this.onEdit,
     required this.onArchive,
+    required this.onDecreaseRooms,
+    required this.onIncreaseRooms,
   });
 
   final KosModel kos;
   final VoidCallback? onEdit;
   final VoidCallback? onArchive;
+  final VoidCallback? onDecreaseRooms;
+  final VoidCallback? onIncreaseRooms;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +273,29 @@ class _OwnerKosCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Row(
+              children: [
+                const Expanded(child: Text('Kamar tersedia')),
+                IconButton(
+                  key: ValueKey('owner-room-decrease-${kos.id}'),
+                  tooltip: 'Kurangi kamar tersedia',
+                  onPressed: onDecreaseRooms,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text(
+                  kos.availableRooms.toString(),
+                  key: ValueKey('owner-room-count-${kos.id}'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                IconButton(
+                  key: ValueKey('owner-room-increase-${kos.id}'),
+                  tooltip: 'Tambah kamar tersedia',
+                  onPressed: onIncreaseRooms,
+                  icon: const Icon(Icons.add_circle_outline),
                 ),
               ],
             ),

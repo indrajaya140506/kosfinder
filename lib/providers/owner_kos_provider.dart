@@ -101,6 +101,48 @@ class OwnerKosProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateAvailableRooms(String kosId, int availableRooms) async {
+    if (availableRooms < 0) {
+      _setValidationError('Jumlah kamar tersedia tidak boleh negatif.');
+      return false;
+    }
+
+    KosModel? currentKos;
+    for (final item in _items) {
+      if (item.id == kosId) {
+        currentKos = item;
+        break;
+      }
+    }
+    if (currentKos == null) {
+      _setValidationError('Kos tidak ditemukan. Muat ulang daftar kos.');
+      return false;
+    }
+
+    final status = currentKos.status == 'nonaktif'
+        ? 'nonaktif'
+        : availableRooms == 0
+        ? 'penuh'
+        : 'tersedia';
+    return updateKos(
+      kosId,
+      KosWriteData(
+        name: currentKos.name,
+        type: currentKos.type,
+        monthlyPrice: currentKos.monthlyPrice,
+        city: currentKos.city,
+        district: currentKos.district,
+        address: currentKos.address,
+        description: currentKos.description,
+        facilities: currentKos.facilities,
+        contactPhone: currentKos.contactPhone,
+        availableRooms: availableRooms,
+        status: status,
+      ),
+      retainedPhotoUrls: currentKos.photoUrls,
+    );
+  }
+
   Future<bool> softDeleteKos(String kosId) async {
     if (!_beginOperation()) return false;
 
