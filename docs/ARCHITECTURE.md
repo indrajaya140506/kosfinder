@@ -9,7 +9,7 @@ Alur data satu arah: **Screen** merender UI & menangkap aksi → **Provider** (`
   - `AppConfig` membaca konfigurasi `--dart-define` (`US01`–`US07`).
   - `UserProfile` (`US04`) dan `KosModel` (`US01`–`US03`, `US05`–`US07`) memetakan baris JSON Supabase.
 - **Repositories:**
-  - `AuthRepository`: Registrasi, login, logout, dan baca profil/peran pada Supabase Auth & `profiles` (`US04`).
+  - `AuthRepository`: Registrasi, login, kirim ulang konfirmasi email, logout, dan baca profil/peran pada Supabase Auth & `profiles` (`US04`).
   - `KosRepository`: Query daftar/filter/detail kos publik (`US01`–`US03`), serta CRUD, *soft delete*, dan unggah/hapus foto ke Supabase Storage (`US05`–`US07`).
 - **Providers (`Provider`):**
   - `AuthProvider`: State sesi aktif dan peran tetap `seeker`/`owner` (`US04`–`US07`).
@@ -21,7 +21,7 @@ Alur data satu arah: **Screen** merender UI & menangkap aksi → **Provider** (`
 ## 2. Daftar Layar dan Alur Navigasi
 1. **`KosListScreen` (Beranda awal):** Dibuka langsung oleh Seeker tanpa login. Menyediakan daftar kos aktif (`Tersedia`/`Penuh`), kolom cari, filter, tombol ke `AuthScreen` (atau `OwnerDashboardScreen` jika Owner sudah login), serta tombol ke `AboutScreen`.
 2. **`KosDetailScreen`:** Dibuka saat mengetuk kartu kos dari `KosListScreen`; menampilkan foto, info wajib, status, nomor telepon, dan tombol WhatsApp.
-3. **`AuthScreen`:** Tab/mode Login dan Register (pilih peran tetap `Seeker` atau `Owner`). Setelah login, `Owner` diarahkan ke `OwnerDashboardScreen`, sedangkan `Seeker` kembali ke `KosListScreen`.
+3. **`AuthScreen`:** Tab/mode Login dan Register (pilih peran tetap `Seeker` atau `Owner`), serta opsi kirim ulang konfirmasi email saat login. Setelah login, `Owner` diarahkan ke `OwnerDashboardScreen`, sedangkan `Seeker` kembali ke `KosListScreen`.
 4. **`OwnerDashboardScreen`:** Menampilkan seluruh kos milik Owner (termasuk `Nonaktif`), tombol tambah (`KosFormScreen`), edit (`KosFormScreen`), dan arsipkan (*soft delete*).
 5. **`KosFormScreen`:** Form tambah/ubah kos dan pemilih hingga 5 foto.
 6. **`AboutScreen`:** Menampilkan versi aplikasi dan identitas pembuat (`2455011001 - Komang Indrajaya Darmawiguna`).

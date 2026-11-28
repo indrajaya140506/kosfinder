@@ -15,6 +15,8 @@ abstract class AuthRepository {
 
   Future<UserProfile> login({required String email, required String password});
 
+  Future<void> resendSignupConfirmation({required String email});
+
   Future<void> logout();
 }
 
@@ -100,6 +102,14 @@ class SupabaseAuthRepository implements AuthRepository {
       );
     }
     return _loadProfile(user.id);
+  }
+
+  @override
+  Future<void> resendSignupConfirmation({required String email}) async {
+    await _resolvedClient.auth.resend(
+      type: OtpType.signup,
+      email: email.trim(),
+    );
   }
 
   @override

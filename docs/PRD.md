@@ -49,6 +49,7 @@
 - **US03-AC2:** Given kos baru dinonaktifkan/diarsipkan atau koneksi gagal saat membuka detail, When halaman detail dimuat, Then aplikasi tidak *crash* dan menampilkan pesan tidak tersedia/error dengan opsi kembali atau coba ulang.
 - **US04-AC1:** Given pengguna baru mendaftar memilih peran `Seeker` atau `Owner` lalu login, When autentikasi berhasil, Then akun tersimpan dengan satu peran tetap dan mendapat menu sesuai perannya.
 - **US04-AC2:** Given input email/password kosong atau jaringan gagal saat daftar/login, When tombol kirim ditekan, Then form menolak input kosong atau menampilkan pesan gagal koneksi tanpa membuat sesi.
+- **US04-AC3:** Given email belum terkonfirmasi, When pengguna gagal login, Then aplikasi menjelaskan bahwa email perlu diverifikasi dan menyediakan cara meminta ulang email konfirmasi.
 - **US05-AC1:** Given Owner login, When Owner mengisi seluruh atribut wajib dan mengunggah hingga 5 foto lalu simpan, Then kos tersimpan di Supabase, foto di Storage, dan langsung tampil di daftar Seeker.
 - **US05-AC2:** Given ada atribut wajib kosong, foto > 5, atau koneksi gagal saat simpan, When Owner menekan simpan, Then tampil pesan validasi atau error jaringan tanpa menyimpan data parsial.
 - **US06-AC1:** Given Owner membuka kos miliknya, When Owner mengubah data, jumlah kamar, atau status (`Tersedia`/`Penuh`/`Nonaktif`), Then perubahan langsung terlihat oleh Seeker (`Nonaktif` langsung tersembunyi).

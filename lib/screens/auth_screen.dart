@@ -60,6 +60,13 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _resendVerificationEmail() async {
+    setState(() => _showFeedback = true);
+    await context.read<AuthProvider>().resendSignupConfirmation(
+      email: _emailController.text,
+    );
+  }
+
   void _navigateForRole(UserRole role) {
     final navigator = Navigator.of(context);
     if (role == UserRole.owner) {
@@ -214,6 +221,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           )
                         : Text(_isRegistering ? 'Daftar' : 'Masuk'),
                   ),
+                  if (!_isRegistering)
+                    TextButton(
+                      key: const ValueKey('auth-resend-verification'),
+                      onPressed: provider.isLoading
+                          ? null
+                          : _resendVerificationEmail,
+                      child: const Text('Kirim ulang email verifikasi'),
+                    ),
                   TextButton(
                     onPressed: provider.isLoading
                         ? null

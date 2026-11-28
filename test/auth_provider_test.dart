@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:kosfinder/models/user_profile.dart';
 import 'package:kosfinder/providers/auth_provider.dart';
@@ -11,10 +12,13 @@ class _FakeAuthRepository implements AuthRepository {
   Exception? sessionFailure;
   Exception? registrationFailure;
   Exception? loginFailure;
+  Exception? resendFailure;
   Exception? logoutFailure;
   UserRole? registeredRole;
+  String? resentEmail;
   int registerCallCount = 0;
   int loginCallCount = 0;
+  int resendCallCount = 0;
   int logoutCallCount = 0;
 
   @override
@@ -51,6 +55,15 @@ class _FakeAuthRepository implements AuthRepository {
       throw loginFailure!;
     }
     return loginResult ?? _profile(role: UserRole.seeker);
+  }
+
+  @override
+  Future<void> resendSignupConfirmation({required String email}) async {
+    resendCallCount++;
+    resentEmail = email;
+    if (resendFailure != null) {
+      throw resendFailure!;
+    }
   }
 
   @override
@@ -209,6 +222,62 @@ void main() {
         expect(result, isFalse);
         expect(provider.isAuthenticated, isFalse);
         expect(provider.errorMessage, contains('Gagal login'));
+        expect(provider.isLoading, isFalse);
+      },
+    );
+
+    test(
+      'explains unconfirmed email and supports resending confirmation',
+      () async {
+        final repository = _FakeAuthRepository()
+          ..loginFailure = const AuthException(
+            'Email not confirmed',
+            code: 'email_not_confirmed',
+            statusCode: '400',
+          );
+        final provider = AuthProvider(repository: repository);
+
+        final loginResult = await provider.login(
+          email: 'user@example.com',
+          password: 'password',
+        );
+        expect(loginResult, isFalse);
+        expect(provider.errorMessage, contains('kirim ulang'));
+
+        final resendResult = await provider.resendSignupConfirmation(
+          email: ' user@example.com ',
+        );
+        expect(resendResult, isTrue);
+        expect(repository.resendCallCount, 1);
+        expect(repository.resentEmail, 'user@example.com');
+        expect(provider.noticeMessage, contains('tautan verifikasi'));
+        expect(provider.errorMessage, isNull);
+      },
+    );
+
+    test(
+      'validates resend email and reports Supabase email rate limits',
+      () async {
+        final repository = _FakeAuthRepository()
+          ..resendFailure = const AuthException(
+            'Email rate limit exceeded',
+            code: 'over_email_send_rate_limit',
+            statusCode: '429',
+          );
+        final provider = AuthProvider(repository: repository);
+
+        final missingEmail = await provider.resendSignupConfirmation(
+          email: ' ',
+        );
+        expect(missingEmail, isFalse);
+        expect(provider.errorMessage, 'Email wajib diisi.');
+        expect(repository.resendCallCount, 0);
+
+        final resendResult = await provider.resendSignupConfirmation(
+          email: 'user@example.com',
+        );
+        expect(resendResult, isFalse);
+        expect(provider.errorMessage, contains('Tunggu sebentar'));
         expect(provider.isLoading, isFalse);
       },
     );

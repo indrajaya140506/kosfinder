@@ -14,6 +14,8 @@ class _FakeAuthRepository implements AuthRepository {
   UserRole? registeredRole;
   int registerCallCount = 0;
   int loginCallCount = 0;
+  int resendCallCount = 0;
+  String? resentEmail;
 
   @override
   Future<UserProfile?> loadCurrentProfile() async => null;
@@ -38,6 +40,12 @@ class _FakeAuthRepository implements AuthRepository {
   }) async {
     loginCallCount++;
     return loginProfile ?? _profile(role: UserRole.seeker);
+  }
+
+  @override
+  Future<void> resendSignupConfirmation({required String email}) async {
+    resendCallCount++;
+    resentEmail = email;
   }
 
   @override
@@ -154,5 +162,23 @@ void main() {
 
     expect(find.text('Email wajib diisi.'), findsOneWidget);
     expect(auth.loginCallCount, 0);
+  });
+
+  testWidgets('login form can request a signup confirmation email', (
+    tester,
+  ) async {
+    final auth = _FakeAuthRepository();
+    await _openAuthScreen(tester, auth);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('auth-email-field')),
+      'owner@example.com',
+    );
+    await tester.tap(find.byKey(const ValueKey('auth-resend-verification')));
+    await tester.pumpAndSettle();
+
+    expect(auth.resendCallCount, 1);
+    expect(auth.resentEmail, 'owner@example.com');
+    expect(find.textContaining('tautan verifikasi'), findsOneWidget);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
@@ -100,11 +101,47 @@ class AuthProvider extends ChangeNotifier {
         password: password,
       );
       return true;
+    } on AuthException catch (error) {
+      _errorMessage = error.code == 'email_not_confirmed'
+          ? 'Email belum diverifikasi. Periksa inbox atau kirim ulang email verifikasi.'
+          : 'Gagal login: ${error.message}';
+      return false;
     } on AuthRepositoryException catch (error) {
       _errorMessage = error.message;
       return false;
     } on Exception {
       _errorMessage = 'Gagal login. Periksa koneksi internet lalu coba lagi.';
+      return false;
+    } finally {
+      _finishOperation();
+    }
+  }
+
+  Future<bool> resendSignupConfirmation({required String email}) async {
+    if (email.trim().isEmpty) {
+      _setValidationError('Email wajib diisi.');
+      return false;
+    }
+    if (!_beginOperation()) {
+      return false;
+    }
+
+    try {
+      await _repository.resendSignupConfirmation(email: email.trim());
+      _noticeMessage =
+          'Jika email terdaftar dan belum terverifikasi, tautan verifikasi akan dikirim. Periksa inbox dan spam.';
+      return true;
+    } on AuthException catch (error) {
+      _errorMessage = error.code == 'over_email_send_rate_limit'
+          ? 'Email verifikasi baru saja diminta. Tunggu sebentar sebelum mencoba lagi.'
+          : 'Gagal mengirim email verifikasi: ${error.message}';
+      return false;
+    } on AuthRepositoryException catch (error) {
+      _errorMessage = error.message;
+      return false;
+    } on Exception {
+      _errorMessage =
+          'Gagal mengirim email verifikasi. Periksa koneksi lalu coba lagi.';
       return false;
     } finally {
       _finishOperation();

@@ -74,6 +74,9 @@ class _FakeAuthRepository implements AuthRepository {
   }) async => (await loadCurrentProfile())!;
 
   @override
+  Future<void> resendSignupConfirmation({required String email}) async {}
+
+  @override
   Future<void> logout() async {}
 }
 
