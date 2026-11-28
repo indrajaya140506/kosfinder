@@ -1,19 +1,38 @@
 # KosFinder
 
-KosFinder adalah aplikasi Android berbasis Flutter yang membantu Seeker menemukan kos dan membantu Owner mengelola informasi kosnya. Versi rilis ini adalah **0.1.0** dan menggunakan Supabase untuk autentikasi, database, serta penyimpanan foto.
+## Informasi Aplikasi
 
-## Fitur versi 1
+| Informasi | Keterangan |
+|---|---|
+| Nama aplikasi | KosFinder |
+| Nama file APK | `app-release.apk` |
+| Versi | 0.1.0 |
+| Platform | Android |
+| Kegunaan | Membantu Seeker mencari kos dan membantu Owner mengelola informasi kos miliknya. |
+| Pengembang | Komang Indrajaya Darmawiguna |
+| NIM | 2455011001 |
+| Program studi | Teknologi Rekayasa Perangkat Lunak |
 
-- Jelajahi daftar kos aktif tanpa login, cari berdasarkan lokasi, dan filter berdasarkan area, harga, jenis, serta fasilitas.
-- Lihat detail kos, status dan jumlah kamar, foto (maksimal 5), nomor telepon, serta tautan WhatsApp Owner.
-- Daftar dan masuk sebagai Seeker atau Owner.
-- Owner dapat menambah, mengubah, dan mengarsipkan kos miliknya, termasuk mengelola ketersediaan kamar.
+## Fitur Utama
+
+| Pengguna | Fitur |
+|---|---|
+| Seeker | Melihat daftar kos aktif tanpa login, mencari dan memfilter kos, melihat detail/status/jumlah kamar, melihat hingga 5 foto, serta menghubungi Owner melalui telepon atau WhatsApp. |
+| Owner | Mendaftar dan masuk sebagai Owner, menambah/mengubah/mengarsipkan kos miliknya, mengelola jumlah kamar dan status, serta mengunggah foto. |
+
+## Teknologi
+
+| Teknologi | Kegunaan |
+|---|---|
+| Flutter | Aplikasi Android |
+| Provider | State management |
+| Supabase | Autentikasi, database, dan penyimpanan foto |
 
 ## Persiapan
 
-Pasang Flutter SDK yang memenuhi batas versi di `pubspec.yaml`, Android SDK untuk build APK, dan siapkan project Supabase. Terapkan migrasi `supabase/migrations/001_init.sql` pada project Supabase sebelum menjalankan fitur yang memerlukan backend.
+Siapkan Flutter SDK sesuai batas versi di `pubspec.yaml`, Android SDK, dan project Supabase. Terapkan migrasi `supabase/migrations/001_init.sql` pada project Supabase sebelum memakai fitur backend.
 
-Buat file `.env` lokal berformat JSON dengan `SUPABASE_URL` dan `SUPABASE_ANON_KEY`:
+Buat file `.env` lokal berformat JSON:
 
 ```json
 {
@@ -22,45 +41,47 @@ Buat file `.env` lokal berformat JSON dengan `SUPABASE_URL` dan `SUPABASE_ANON_K
 }
 ```
 
-Ganti placeholder hanya di file lokal. Gunakan anon/publishable key saja; **jangan** gunakan `service_role` key. File `.env` diabaikan Git dan tidak boleh dimasukkan ke repository.
+Ganti placeholder hanya di file lokal. Gunakan anon/publishable key; jangan gunakan `service_role` key. File `.env` diabaikan Git dan tidak boleh dimasukkan ke repository.
 
-## Menjalankan aplikasi
+## Menjalankan Aplikasi
 
-Jalankan dari root repository:
+Jalankan perintah berikut dari root repository:
 
 ```powershell
 flutter pub get
 flutter run --dart-define-from-file=.env
 ```
 
-## Build APK
-
-Jalankan pemeriksaan dan build:
+## Pengujian
 
 ```powershell
 flutter analyze
 flutter test
-flutter build apk --release --dart-define-from-file=.env
 ```
-
-APK berada di `build/app/outputs/flutter-apk/app-release.apk` dan tidak boleh di-commit ke repository. Saat ini konfigurasi Gradle menandatangani build release dengan debug key, sehingga APK hanya untuk uji/internal; siapkan signing key privat sebelum distribusi publik atau Google Play. Application ID Android masih `com.example.kosfinder` dan perlu diganti menjadi ID unik sebelum publikasi.
-
-## Batasan versi 1
-
-- Target saat ini Android dan penggunaan fitur backend memerlukan koneksi internet serta konfigurasi Supabase.
-- Belum ada mode offline, peran Admin/moderasi, peta/GPS, favorit, chat internal, booking, atau pembayaran online.
-- Email konfirmasi dan batas pengiriman email bergantung pada konfigurasi serta limit provider Supabase.
-
-## Pengujian
-
-Rencana skenario untuk seluruh acceptance criteria, termasuk hasil kosong, tanpa internet, input tidak valid, dan percobaan lintas pemilik, tersedia di [docs/test-plan.md](docs/test-plan.md). Hasil nyata per skenario manual hanya diisi setelah skenario tersebut dijalankan.
-
-Hasil pemeriksaan otomatis dan build rilis terbaru dicatat di bawah:
 
 | Pemeriksaan | Hasil |
 |---|---|
 | `flutter analyze` | Lulus, tidak ada masalah. |
 | `flutter test` | Lulus, 58 test. |
-| `flutter build apk --release --dart-define-from-file=.env` | Lulus; APK 50,3 MB dibuat dengan konfigurasi signing debug untuk pengujian/internal. |
+| Uji perangkat Android | Belum dilakukan; perangkat/emulator Android tidak tersedia. |
+| Verifikasi RLS Supabase aktif | Belum dilakukan. |
 
-Pengujian pada perangkat/emulator dan verifikasi RLS pada project Supabase aktif belum dilakukan.
+Rencana skenario untuk seluruh acceptance criteria, termasuk hasil kosong, tanpa internet, input tidak valid, dan percobaan lintas pemilik, tersedia di [docs/test-plan.md](docs/test-plan.md).
+
+## Build APK Release
+
+```powershell
+flutter build apk --release --dart-define-from-file=.env
+```
+
+APK dibuat di `build/app/outputs/flutter-apk/app-release.apk` dan tidak boleh di-commit. Konfigurasi saat ini memakai debug key untuk signing APK release, sehingga hanya sesuai untuk pengujian/internal. Siapkan signing key privat sebelum distribusi publik atau Google Play.
+
+## Batasan Versi 1
+
+| Area | Batasan |
+|---|---|
+| Platform | Saat ini ditujukan untuk Android. |
+| Koneksi | Fitur backend memerlukan internet dan konfigurasi Supabase; belum ada mode offline. |
+| Fitur yang belum tersedia | Admin/moderasi, peta/GPS, favorit, chat internal, booking, dan pembayaran online. |
+| Email | Konfirmasi email dan batas pengirimannya bergantung pada konfigurasi serta limit provider Supabase. |
+| Publikasi | Application ID masih `com.example.kosfinder`; ganti dengan ID unik dan siapkan signing key sebelum publikasi. |

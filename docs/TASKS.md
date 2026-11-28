@@ -58,3 +58,9 @@ Disusun berdasarkan [PRD.md](PRD.md) dan [ARCHITECTURE.md](ARCHITECTURE.md), den
 | ID | Tujuan | Story & AC Terkait | File yang Boleh Diubah | Cara Menguji | Status |
 |---|---|---|---|---|---|
 | **T12** | Siapkan rilis Android 0.1.0: selaraskan versi aplikasi, lengkapi dokumentasi pengguna dan batasan, jalankan pemeriksaan/build, lalu tag dan push rilis tanpa memasukkan APK ke repository. | Seluruh versi 1 | `pubspec.yaml`, `lib/screens/about_screen.dart`, `android/app/src/main/AndroidManifest.xml`, `README.md`, `docs/TASKS.md` | `flutter analyze`, `flutter test`, build APK release, verifikasi tag dan push, pastikan file APK diabaikan Git. | `DONE` |
+
+## Slice 8 — Dokumentasi Pengguna
+
+| ID | Tujuan | Story & AC Terkait | File yang Boleh Diubah | Cara Menguji | Status |
+|---|---|---|---|---|---|
+| **T13** | Rapikan README dalam format tabel dengan nama/kegunaan aplikasi dan identitas pengembang (Nama, NIM, Program Studi), serta fitur, persiapan, cara menjalankan, pengujian, dan batasan versi 1. | Informasi proyek dan ketentuan `AGENTS.md` §7 | `README.md`, `docs/TASKS.md` | Pastikan petunjuk sesuai konfigurasi project dan identitas pembuat sama dengan yang diwajibkan. | `DONE` |
