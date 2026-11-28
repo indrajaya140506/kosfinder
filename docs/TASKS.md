@@ -46,3 +46,9 @@ Disusun berdasarkan [PRD.md](PRD.md) dan [ARCHITECTURE.md](ARCHITECTURE.md), den
 | ID | Tujuan | Story & AC Terkait | File yang Boleh Diubah | Cara Menguji | Status |
 |---|---|---|---|---|---|
 | **T10** | Tambah pembaruan cepat `available_rooms` & sinkronisasi status `Tersedia`/`Penuh` (`0` ↔ `Penuh`) pada `OwnerKosProvider` dan `OwnerDashboardScreen`, serta tampilkan jumlah kamar tersedia secara jelas di `KosListScreen` & `KosDetailScreen`. | `US06`, `US01`, `US03`, `US06-AC1`, `US01-AC1`, `US03-AC1` | `lib/providers/owner_kos_provider.dart`, `lib/screens/owner_dashboard_screen.dart`, `lib/screens/kos_list_screen.dart`, `lib/screens/kos_detail_screen.dart`, `test/room_availability_test.dart` | `flutter analyze`, `flutter test`, jalankan di emulator lalu ubah sisa kamar dari `> 0` menjadi `0` (dan sebaliknya) di dashboard Owner dan pastikan status `Penuh`/`Tersedia` langsung terbarui di sisi Seeker. | `TODO` |
+
+## Slice 6 — Dokumentasi Pengujian
+
+| ID | Tujuan | Story & AC Terkait | File yang Boleh Diubah | Cara Menguji | Status |
+|---|---|---|---|---|---|
+| **T11** | Dokumentasikan skenario uji seluruh AC pada PRD, termasuk skenario negatif, dan catat hasil pemeriksaan otomatis serta batas verifikasi manual. | `US01`–`US07`, seluruh AC, NFR | `docs/test-plan.md`, `README.md`, `docs/TASKS.md` | Periksa cakupan AC pada `docs/test-plan.md`, jalankan `flutter analyze` dan `flutter test`, serta laporkan hasil build dan pengujian yang belum dilakukan. | `DONE` |

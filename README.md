@@ -20,3 +20,17 @@ Untuk membuat APK release, gunakan perintah yang sama dengan target build:
 ```powershell
 flutter build apk --release --dart-define=SUPABASE_URL=https://example-project.supabase.co --dart-define=SUPABASE_ANON_KEY=example-anon-key-not-real
 ```
+
+## Pengujian
+
+Rencana pengujian seluruh acceptance criteria, termasuk hasil kosong, tanpa internet, input tidak valid, dan percobaan lintas pemilik, tersedia di [docs/test-plan.md](docs/test-plan.md). Kolom hasil per skenario tetap kosong sampai skenario manual terkait benar-benar dijalankan.
+
+Hasil pemeriksaan otomatis terakhir:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `flutter analyze` | Lulus, tidak ada masalah. |
+| `flutter test` | Lulus, 58 test. |
+| `flutter build apk --release --dart-define-from-file=.env` | Gagal: Gradle build daemon berhenti secara tak terduga. APK release belum berhasil dibuat. |
+
+Pengujian pada perangkat/emulator dan verifikasi RLS pada proyek Supabase aktif belum dilakukan.
