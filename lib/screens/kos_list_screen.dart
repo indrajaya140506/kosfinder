@@ -5,6 +5,7 @@ import '../config/app_config.dart';
 import '../models/kos_model.dart';
 import '../providers/kos_list_provider.dart';
 import 'about_screen.dart';
+import 'kos_detail_screen.dart';
 
 /// Beranda utama Seeker untuk melihat daftar kos aktif tanpa login.
 class KosListScreen extends StatefulWidget {
@@ -96,16 +97,29 @@ class _KosListScreenState extends State<KosListScreen> {
         padding: const EdgeInsets.all(16),
         itemCount: provider.items.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) => _KosCard(kos: provider.items[index]),
+        itemBuilder: (context, index) {
+          final kos = provider.items[index];
+          return _KosCard(
+            kos: kos,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => KosDetailScreen(kosId: kos.id),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
 }
 
 class _KosCard extends StatelessWidget {
-  const _KosCard({required this.kos});
+  const _KosCard({required this.kos, required this.onTap});
 
   final KosModel kos;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -116,73 +130,76 @@ class _KosCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _KosThumbnail(photoUrl: kos.photoUrls.firstOrNull),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          kos.name,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: badgeColor,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          kos.statusLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: badgeTextColor,
-                            fontWeight: FontWeight.w600,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _KosThumbnail(photoUrl: kos.photoUrls.firstOrNull),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            kos.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Kos ${kos.typeLabel} • ${kos.district}, ${kos.city}',
-                    style: theme.textTheme.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    kos.formattedMonthlyPrice,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.bold,
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            kos.statusLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: badgeTextColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sisa kamar: ${kos.availableRooms}',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      'Kos ${kos.typeLabel} • ${kos.district}, ${kos.city}',
+                      style: theme.textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      kos.formattedMonthlyPrice,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Sisa kamar: ${kos.availableRooms}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

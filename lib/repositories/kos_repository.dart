@@ -2,13 +2,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/kos_model.dart';
 
-/// Kontrak akses data kos untuk mempermudah pengujian tanpa koneksi langsung.
+/// Kontrak akses daftar kos aktif untuk mempermudah pengujian.
 abstract class KosRepository {
   Future<List<KosModel>> fetchActiveKos();
 }
 
-/// Implementasi [KosRepository] menggunakan Supabase PostgREST.
-class SupabaseKosRepository implements KosRepository {
+/// Kontrak akses detail satu kos aktif berdasarkan ID.
+abstract class KosDetailRepository {
+  Future<KosModel?> fetchKosDetail(String id);
+}
+
+/// Implementasi repository kos menggunakan Supabase PostgREST.
+class SupabaseKosRepository implements KosRepository, KosDetailRepository {
   SupabaseKosRepository({SupabaseClient? client}) : _client = client;
 
   final SupabaseClient? _client;
@@ -28,5 +33,22 @@ class SupabaseKosRepository implements KosRepository {
         .map((row) => KosModel.fromJson(Map<String, dynamic>.from(row as Map)))
         .where((kos) => kos.isActiveForSeeker)
         .toList();
+  }
+
+  @override
+  Future<KosModel?> fetchKosDetail(String id) async {
+    final response = await _resolvedClient
+        .from('kos')
+        .select()
+        .eq('id', id)
+        .isFilter('deleted_at', null)
+        .inFilter('status', const ['tersedia', 'penuh'])
+        .maybeSingle();
+
+    if (response == null) {
+      return null;
+    }
+    final kos = KosModel.fromJson(Map<String, dynamic>.from(response));
+    return kos.isActiveForSeeker ? kos : null;
   }
 }
