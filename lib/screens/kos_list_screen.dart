@@ -5,9 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../config/app_config.dart';
 import '../models/kos_model.dart';
+import '../providers/auth_provider.dart';
 import '../providers/kos_list_provider.dart';
 import 'about_screen.dart';
+import 'auth_screen.dart';
 import 'kos_detail_screen.dart';
+import 'owner_dashboard_screen.dart';
 
 /// Beranda utama Seeker untuk melihat daftar kos aktif tanpa login.
 class KosListScreen extends StatefulWidget {
@@ -46,12 +49,43 @@ class _KosListScreenState extends State<KosListScreen> {
   @override
   Widget build(BuildContext context) {
     final status = context.watch<AppStatus>();
+    final authProvider = context.watch<AuthProvider?>();
     final provider = context.watch<KosListProvider>();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('KosFinder'),
         actions: [
+          if (authProvider == null || !authProvider.isAuthenticated)
+            IconButton(
+              icon: const Icon(Icons.login),
+              tooltip: 'Masuk',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AuthScreen()),
+                );
+              },
+            ),
+          if (authProvider?.isOwner ?? false)
+            IconButton(
+              icon: const Icon(Icons.dashboard_outlined),
+              tooltip: 'Dashboard Owner',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OwnerDashboardScreen(),
+                  ),
+                );
+              },
+            ),
+          if (authProvider != null &&
+              authProvider.isAuthenticated &&
+              !authProvider.isOwner)
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Keluar',
+              onPressed: () => _logoutSeeker(authProvider),
+            ),
           IconButton(
             icon: const Icon(Icons.info_outline),
             tooltip: 'Tentang Aplikasi',
@@ -65,6 +99,17 @@ class _KosListScreenState extends State<KosListScreen> {
       ),
       body: _buildBody(context, status, provider),
     );
+  }
+
+  Future<void> _logoutSeeker(AuthProvider provider) async {
+    final succeeded = await provider.logout();
+    if (!mounted || succeeded || provider.errorMessage == null) {
+      return;
+    }
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(provider.errorMessage!)));
   }
 
   Widget _buildBody(
